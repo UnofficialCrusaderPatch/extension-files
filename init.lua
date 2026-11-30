@@ -37,9 +37,10 @@ end
 ---@param self table the files module itself
 ---@param path string The folder containing the maps
 ---@param which string Either "both", "crusader" or "extreme" indicating which game should load these maps
+---@param options table|nil { listed = false }: the maps open by name, but the map lists don't show them
 ---@return void
-function files:registerExtraMapDirectory(path, which)
-  return discovery.registerExtraMapDirectory(path, which)
+function files:registerExtraMapDirectory(path, which, options)
+  return discovery.registerExtraMapDirectory(path, which, options)
 end
 
 ---Whether a map named in the availability.json of an extra map directory can be played today,

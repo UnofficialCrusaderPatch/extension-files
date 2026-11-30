@@ -9,6 +9,8 @@ local DISABLE_USER_DIR_MAPS_EXTREME = false
 local DISABLE_USER_DIR_SAVS_EXTREME = false
 
 local EXTRA_DIRS = {}
+-- per game pattern: every extra directory whose maps open, listed or not, in registration order
+local OPEN_DIRS = {}
 
 --[[
 Dated map availability.
@@ -246,7 +248,7 @@ local function getMapAvailability(name, game)
     if type(name) ~= "string" or name == "" then return true, nil end
     local which = game == "extreme" and "extreme" or "crusader"
     local now = today()
-    for _, pattern in ipairs(EXTRA_DIRS[which == "extreme" and "mapsExtreme\\*.map" or "maps\\*.map"] or {}) do
+    for _, pattern in ipairs(OPEN_DIRS[which == "extreme" and "mapsExtreme\\*.map" or "maps\\*.map"] or {}) do
         activateDatedMaps(pattern, now)
     end
     local keys = {}
@@ -616,17 +618,19 @@ local function registerOverridesForDirectory(dir, extreme, dated, fnfDir)
     end
 end
 
-local function registerExtraDir(target, dir)
+---@param listed boolean|nil false: the directory's maps open by name, but the map lists don't show them
+local function registerExtraDir(target, dir, listed)
     log(VERBOSE, "Registering extra directory: " .. tostring(dir))
 
     -- local addr = core.allocate(dir:len() + 1)
     -- core.writeString(addr, dir)
     -- core.writeByte(addr + dir:len(), 0)
-    if EXTRA_DIRS[target] == nil then
-        EXTRA_DIRS[target] = { [1] = dir }
-    else
+    if listed ~= false then
+        EXTRA_DIRS[target] = EXTRA_DIRS[target] or {}
         table.insert(EXTRA_DIRS[target], dir)
     end
+    OPEN_DIRS[target] = OPEN_DIRS[target] or {}
+    table.insert(OPEN_DIRS[target], dir)
 end
 
 local function prepareDir(dir, ext)
@@ -774,8 +778,10 @@ return {
     ---Register an extra map directory for Crusader, Crusader Extreme, or both (default)
     ---@param path string The folder containing the maps
     ---@param which string Either "both", "crusader" or "extreme" indicating which game should load these maps
+    ---@param options table|nil { listed = false }: the maps open by name, but the map lists don't show them
     ---@return void
-    registerExtraMapDirectory = function(path, which)
+    registerExtraMapDirectory = function(path, which, options)
+      local listed = not (type(options) == "table" and options.listed == false)
       if which == nil or which == "both" then
         which = "both"
       elseif which == "extreme" then
@@ -796,7 +802,7 @@ return {
 
       if which == "both" or which == "crusader" then
         log(DEBUG, "Registering extra map crusader dir: " .. tostring(fnfDir))
-        registerExtraDir("maps\\*.map", fnfDir)
+        registerExtraDir("maps\\*.map", fnfDir, listed)
         -- registerExtraDir("mapsExtreme\\*.map", fnfDir)
 
         registerOverridesForDirectory(dir, false, dated, fnfDir)
@@ -805,7 +811,7 @@ return {
       if which == "both" or which == "extreme" then
         log(DEBUG, "Registering extra map crusader extreme dir: " .. tostring(fnfDir))
               -- registerExtraDir("maps\\*.map", fnfDir)
-        registerExtraDir("mapsExtreme\\*.map", fnfDir)
+        registerExtraDir("mapsExtreme\\*.map", fnfDir, listed)
 
         registerOverridesForDirectory(dir, true, dated, fnfDir)
       end

@@ -3,6 +3,9 @@
 UCP3 module that redirects the game's file operations; see `locale/description-en.md` for its
 functions.
 
+## Maps that open but aren't listed
+`modules.files:registerExtraMapDirectory(path, which, { listed = false })` registers a folder whose maps open by name (for example a trail's scenario maps, which Custom Skirmish Trails starts itself) without being shown in the game's map lists. Its `availability.json` dates still apply.
+
 ## Maps that appear from a date on
 An extra map folder (from `registerExtraMapDirectory` or the maploader's extra map directory) can hold a file named `availability.json`. Every map named in it is listed in the game only from its date on, in the player's local time. Maps that are not named are listed as usual. This is meant for map packs that open one map per day, such as an advent calendar.
 
