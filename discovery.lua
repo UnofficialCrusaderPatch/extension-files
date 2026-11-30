@@ -8,9 +8,9 @@ local DISABLE_GAME_DIR_MAPS_EXTREME = false
 local DISABLE_USER_DIR_MAPS_EXTREME = false
 local DISABLE_USER_DIR_SAVS_EXTREME = false
 
+-- per game pattern, in registration order: { dir, listed }; maps of an unlisted directory open
+-- by name but the map lists don't show them
 local EXTRA_DIRS = {}
--- per game pattern: every extra directory whose maps open, listed or not, in registration order
-local OPEN_DIRS = {}
 
 --[[
 Dated map availability.
@@ -248,8 +248,8 @@ local function getMapAvailability(name, game)
     if type(name) ~= "string" or name == "" then return true, nil end
     local which = game == "extreme" and "extreme" or "crusader"
     local now = today()
-    for _, pattern in ipairs(OPEN_DIRS[which == "extreme" and "mapsExtreme\\*.map" or "maps\\*.map"] or {}) do
-        activateDatedMaps(pattern, now)
+    for _, extra in ipairs(EXTRA_DIRS[which == "extreme" and "mapsExtreme\\*.map" or "maps\\*.map"] or {}) do
+        activateDatedMaps(extra.dir, now)
     end
     local keys = {}
     for _, key in ipairs(scheduleKeys(name)) do keys[key] = true end
@@ -521,10 +521,8 @@ local function discoverMapFiles_hook(this, ptr_pattern)
             table.insert(patterns, documentsFolder .. "Maps\\*.map")
         end
 
-        if EXTRA_DIRS[pattern] and #EXTRA_DIRS[pattern] > 0 then
-            for _, dir in ipairs(EXTRA_DIRS[pattern]) do
-                table.insert(patterns, dir)
-            end
+        for _, extra in ipairs(EXTRA_DIRS[pattern] or {}) do
+            if extra.listed then table.insert(patterns, extra.dir) end
         end
     elseif originalExtremeMaps then
         if not DISABLE_GAME_DIR_MAPS_EXTREME then
@@ -535,10 +533,8 @@ local function discoverMapFiles_hook(this, ptr_pattern)
             table.insert(patterns, documentsFolder .. "MapsExtreme\\*.map")
         end
 
-        if EXTRA_DIRS[pattern] and #EXTRA_DIRS[pattern] > 0 then
-            for _, dir in ipairs(EXTRA_DIRS[pattern]) do
-                table.insert(patterns, dir)
-            end
+        for _, extra in ipairs(EXTRA_DIRS[pattern] or {}) do
+            if extra.listed then table.insert(patterns, extra.dir) end
         end
     elseif originalSavs then
         if not DISABLE_USER_DIR_SAVS then
@@ -625,12 +621,8 @@ local function registerExtraDir(target, dir, listed)
     -- local addr = core.allocate(dir:len() + 1)
     -- core.writeString(addr, dir)
     -- core.writeByte(addr + dir:len(), 0)
-    if listed ~= false then
-        EXTRA_DIRS[target] = EXTRA_DIRS[target] or {}
-        table.insert(EXTRA_DIRS[target], dir)
-    end
-    OPEN_DIRS[target] = OPEN_DIRS[target] or {}
-    table.insert(OPEN_DIRS[target], dir)
+    EXTRA_DIRS[target] = EXTRA_DIRS[target] or {}
+    table.insert(EXTRA_DIRS[target], { dir = dir, listed = listed ~= false })
 end
 
 local function prepareDir(dir, ext)
