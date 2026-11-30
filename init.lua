@@ -37,9 +37,10 @@ end
 ---@param self table the files module itself
 ---@param path string The folder containing the maps
 ---@param which string Either "both", "crusader" or "extreme" indicating which game should load these maps
+---@param options table|nil { listed = false }: the maps open by name, but the map lists don't show them
 ---@return void
-function files:registerExtraMapDirectory(path, which)
-  return discovery.registerExtraMapDirectory(path, which)
+function files:registerExtraMapDirectory(path, which, options)
+  return discovery.registerExtraMapDirectory(path, which, options)
 end
 
 ---Whether a map named in the availability.json of an extra map directory can be played today,
@@ -58,11 +59,6 @@ function files:getMapAvailability(name, which)
   return { available = available, from = from }
 end
 
----Create a bounded read-only walker. See docs/vfs-walk.md for callback semantics.
-function files:createFileWalker(visitFile, options)
-  return require('walk').create(visitFile, options)
-end
-
 return files, {
     public = {
         "overrideFileWith",
@@ -71,6 +67,5 @@ return files, {
         'registerFileSource',
         'registerExtraMapDirectory',
         'getMapAvailability',
-        'createFileWalker',
     }
 }
